@@ -6,10 +6,21 @@ Differentiable simulation of optical systems.
 
 ## Status
 
-This project is in early development. The first working example will be a
-sequential, differentiable ray tracer on PyTorch for a plano-convex singlet.
+This project is in early development. An example of the sequential,
+differentiable ray tracer can be found in `examples/singlet.py`.
 
-## Installation and tests
+<p align="center">
+  <img src="docs/singlet.png" alt="Rays and spot diagrams of optimized system" width="720">
+</p>
+
+## Installation and Example
+
+```bash
+uv sync
+uv run python examples/singlet.py
+```
+
+## Development
 
 ```bash
 uv sync
