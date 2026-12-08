@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ibnsahl"
+dynamic = ["version"]
+description = "Differentiable simulation of optical systems"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Arsalan Jawaid" }]
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "torch>=2.4"]
+
+[project.urls]
+Repository = "https://github.com/anjawa/ibnsahl"
+
+[dependency-groups]
+dev = ["pytest>=8", "matplotlib>=3.8", "pre-commit>=4"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ibnsahl.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff.lint]
+extend-select = ["NPY"]
