@@ -1,5 +1,7 @@
 # ibnsahl
 
+[![Tests](https://github.com/anjawa/ibnsahl/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/anjawa/ibnsahl/actions/workflows/tests.yml)
+
 Named after Ibn Sahl, who stated the law of refraction around 984 and used it to design lenses.
 
 Differentiable simulation of optical systems.
