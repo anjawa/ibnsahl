@@ -2,7 +2,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import torch
 
-from ibnsahl.analysis import rms_spot_radius
+from ibnsahl.analysis import mean_square_spot_radius, rms_spot_radius
 from ibnsahl.geometry import Sphere
 from ibnsahl.materials import AIR, Constant
 from ibnsahl.sources import collimated_beam
@@ -41,7 +41,9 @@ def optimise(*parameters):
 
     def closure():
         optimiser.zero_grad()
-        loss = spot_radius(shape_factor, image_distance)
+        # the mean square is smooth at the optimum, the RMS radius has a kink
+        rays = trace(beam, singlet(shape_factor, image_distance))[-1]
+        loss = mean_square_spot_radius(rays)
         loss.backward()
         return loss
 
