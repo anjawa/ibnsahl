@@ -20,8 +20,16 @@ def test_collimated_beam_fills_the_aperture_and_travels_along_the_axis(dtype):
     assert {(radius, 0.0), (-radius, 0.0), (0.0, radius), (0.0, -radius)} <= points
     assert (z == -1.0).all()
     assert (rays.direction == torch.tensor([0.0, 0.0, 1.0], dtype=dtype)).all()
-    for tensor in (rays.position, rays.direction, rays.wavelength, rays.opl):
+    fields = (rays.position, rays.direction, rays.wavelength, rays.flux, rays.opl)
+    for tensor in fields:
         assert tensor.dtype == dtype
+
+
+def test_collimated_beam_shares_its_power_equally_among_the_rays():
+    rays = collimated_beam(radius=2.0, rays_per_radius=3, wavelength=0.55, power=0.5)
+
+    assert (rays.flux == rays.flux[0]).all()
+    assert rays.flux.sum().item() == pytest.approx(0.5, abs=1e-14)
 
 
 @pytest.mark.parametrize("rays_per_radius", [0, 1])

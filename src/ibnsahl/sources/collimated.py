@@ -8,6 +8,7 @@ def collimated_beam(
     rays_per_radius: int,
     wavelength: float,
     z: float = 0.0,
+    power: float = 1.0,
     dtype: torch.dtype = torch.float64,
     device: torch.device | str | None = None,
 ) -> Rays:
@@ -29,6 +30,8 @@ def collimated_beam(
         Vacuum wavelength in µm.
     z : float
         Position of the start plane on the optical axis in mm.
+    power : float
+        Radiant flux of the beam in W, uniformly distributed among the rays.
     dtype : torch.dtype
         Floating point type of the tensors.
     device : torch.device or str, optional
@@ -52,6 +55,7 @@ def collimated_beam(
         position=torch.stack([x, y, torch.full_like(x, z)], dim=-1),
         direction=torch.stack([zeros, zeros, torch.ones_like(x)], dim=-1),
         wavelength=torch.full_like(x, wavelength),
+        flux=torch.full_like(x, power / x.numel()),
         opl=torch.zeros_like(x),
         valid=torch.ones_like(x, dtype=torch.bool),
     )

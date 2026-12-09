@@ -9,13 +9,18 @@ from ibnsahl.sources import collimated_beam
 from ibnsahl.tracer import Surface, trace
 
 
-def rays_at(xy: torch.Tensor, valid: list[bool]) -> Rays:
+def rays_at(
+    xy: torch.Tensor, valid: list[bool], flux: list[float] | None = None
+) -> Rays:
     """Rays at the given points of the plane z = 0, travelling along +z."""
     zeros = torch.zeros_like(xy[:, 0])
+    if flux is None:
+        flux = [1.0] * len(valid)
     return Rays(
         position=torch.cat([xy, zeros.unsqueeze(-1)], dim=-1),
         direction=torch.stack([zeros, zeros, torch.ones_like(zeros)], dim=-1),
         wavelength=torch.full_like(zeros, 0.55),
+        flux=torch.tensor(flux, dtype=xy.dtype),
         opl=zeros,
         valid=torch.tensor(valid),
     )
@@ -43,6 +48,14 @@ def test_rays_on_a_circle_have_its_radius_as_rms_spot_radius():
 
     assert rms_spot_radius(rays).item() == pytest.approx(2.0, abs=1e-14)
     assert mean_square_spot_radius(rays).item() == pytest.approx(4.0, abs=1e-14)
+
+
+def test_spot_radius_is_weighted_with_the_flux():
+    # centroid at x = 1, the distant ray carries no flux
+    xy = torch.tensor([[0.0, 0.0], [4.0, 0.0], [50.0, 50.0]], dtype=torch.float64)
+    rays = rays_at(xy, [True, True, True], flux=[3.0, 1.0, 0.0])
+
+    assert mean_square_spot_radius(rays).item() == pytest.approx(3.0, abs=1e-14)
 
 
 def test_rms_spot_radius_carries_no_gradient():

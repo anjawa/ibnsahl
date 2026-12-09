@@ -12,6 +12,7 @@ def make_rays(n: int = 4) -> Rays:
         position=torch.zeros(n, 3, dtype=torch.float64),
         direction=torch.tensor([0.0, 0.0, 1.0], dtype=torch.float64).repeat(n, 1),
         wavelength=torch.full((n,), 0.55, dtype=torch.float64),
+        flux=torch.ones(n, dtype=torch.float64),
         opl=torch.zeros(n, dtype=torch.float64),
         valid=torch.ones(n, dtype=torch.bool),
     )
@@ -30,6 +31,7 @@ def test_rays_are_frozen():
         ("position", torch.zeros(4, dtype=torch.float64)),
         ("direction", torch.zeros(3, 3, dtype=torch.float64)),
         ("wavelength", torch.zeros(5, dtype=torch.float64)),
+        ("flux", torch.ones(3, dtype=torch.float64)),
         ("opl", torch.zeros(4, 1, dtype=torch.float64)),
         ("valid", torch.ones(3, dtype=torch.bool)),
         ("valid", torch.ones(4, dtype=torch.float64)),
