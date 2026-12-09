@@ -17,6 +17,8 @@ class Rays:
         Unit direction vectors, shape (N, 3).
     wavelength : torch.Tensor
         Vacuum wavelengths in µm, shape (N,).
+    flux : torch.Tensor
+        Radiant flux carried by each ray in W, shape (N,).
     opl : torch.Tensor
         Optical path length accumulated so far in mm, shape (N,).
     valid : torch.Tensor
@@ -27,6 +29,7 @@ class Rays:
     position: torch.Tensor
     direction: torch.Tensor
     wavelength: torch.Tensor
+    flux: torch.Tensor
     opl: torch.Tensor
     valid: torch.Tensor
 
@@ -40,7 +43,7 @@ class Rays:
             raise ValueError(
                 f"direction must have shape ({n}, 3), got {tuple(self.direction.shape)}"
             )
-        for name in ("wavelength", "opl", "valid"):
+        for name in ("wavelength", "flux", "opl", "valid"):
             shape = getattr(self, name).shape
             if shape != (n,):
                 raise ValueError(f"{name} must have shape ({n},), got {tuple(shape)}")
