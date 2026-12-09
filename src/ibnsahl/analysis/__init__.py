@@ -1,3 +1,3 @@
-from .spot import rms_spot_radius
+from .spot import mean_square_spot_radius, rms_spot_radius
 
-__all__ = ["rms_spot_radius"]
+__all__ = ["mean_square_spot_radius", "rms_spot_radius"]
