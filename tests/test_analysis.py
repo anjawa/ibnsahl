@@ -13,7 +13,7 @@ from ibnsahl.tracer import Surface, trace
 def test_rays_on_a_circle_have_its_radius_as_rms_spot_radius():
     # four rays on a circle of radius 2 around (1, -2), the ray in its centre
     # is invalid
-    beam = collimated_beam(radius=2.0, rays_across=3, wavelength=0.55)
+    beam = collimated_beam(radius=2.0, rays_per_radius=2, wavelength=0.55)
     rays = dataclasses.replace(
         beam,
         position=beam.position + torch.tensor([1.0, -2.0, 0.0], dtype=torch.float64),
@@ -24,7 +24,7 @@ def test_rays_on_a_circle_have_its_radius_as_rms_spot_radius():
 
 
 def test_gradient_of_the_merit_function_matches_finite_differences():
-    beam = collimated_beam(radius=5.0, rays_across=7, wavelength=0.55)
+    beam = collimated_beam(radius=5.0, rays_per_radius=4, wavelength=0.55)
 
     def merit(front, back, image):
         surfaces = [

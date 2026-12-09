@@ -5,7 +5,7 @@ from ibnsahl.rays import Rays
 
 def collimated_beam(
     radius: float,
-    rays_across: int,
+    rays_per_radius: int,
     wavelength: float,
     z: float = 0.0,
     dtype: torch.dtype = torch.float64,
@@ -14,15 +14,17 @@ def collimated_beam(
     """Return a beam parallel to the optical axis.
 
     The rays start on a square grid in the plane at z, clipped to a circle, so
-    that every ray stands for the same area.
+    that every ray stands for the same area. The grid is symmetric about the
+    axis and has one ray exactly on it.
 
     Parameters
     ----------
     radius : float
         Radius of the beam in mm.
-    rays_across : int
-        Number of grid points across the diameter, edges included, at least 2.
-        An odd number puts a ray on the axis.
+    rays_per_radius : int
+        Number of grid points from the axis to the rim, both included, at
+        least 2. The grid has ``2 * rays_per_radius - 1`` points across the
+        diameter.
     wavelength : float
         Vacuum wavelength in µm.
     z : float
@@ -37,9 +39,13 @@ def collimated_beam(
     Rays
         Rays travelling towards +z with optical path length 0.
     """
-    line = torch.linspace(-radius, radius, rays_across, dtype=dtype, device=device)
+    if rays_per_radius < 2:
+        raise ValueError(f"rays_per_radius must be at least 2, got {rays_per_radius}")
+    steps = rays_per_radius - 1
+    index = torch.arange(-steps, steps + 1, device=device)
+    inside = index.unsqueeze(-1) ** 2 + index**2 <= steps**2
+    line = radius * (index.to(dtype) / steps)
     x, y = torch.meshgrid(line, line, indexing="ij")
-    inside = x**2 + y**2 <= radius**2
     x, y = x[inside], y[inside]
     zeros = torch.zeros_like(x)
     return Rays(

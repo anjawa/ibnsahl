@@ -12,7 +12,7 @@ glass = Constant(1.5)
 focal_length = 100.0  # thin lens, stays fixed while bending
 thickness = 5.0
 semi_diameter = 12.5
-beam = collimated_beam(radius=10.0, rays_across=21, wavelength=0.55, z=-20.0)
+beam = collimated_beam(radius=10.0, rays_per_radius=11, wavelength=0.55, z=-20.0)
 
 
 def singlet(shape_factor, image_distance):
