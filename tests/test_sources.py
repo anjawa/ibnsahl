@@ -8,7 +8,7 @@ from ibnsahl.sources import collimated_beam
 def test_collimated_beam_fills_the_aperture_and_travels_along_the_axis(dtype):
     radius = 2.0
     rays = collimated_beam(
-        radius=radius, rays_across=5, wavelength=0.55, z=-1.0, dtype=dtype
+        radius=radius, rays_per_radius=3, wavelength=0.55, z=-1.0, dtype=dtype
     )
     x, y, z = rays.position[:, 0], rays.position[:, 1], rays.position[:, 2]
     points = set(zip(x.tolist(), y.tolist()))
