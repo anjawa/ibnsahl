@@ -18,6 +18,7 @@ def parallel_rays(height: torch.Tensor) -> Rays:
         position=torch.stack([height, zeros, torch.full_like(height, -10.0)], dim=-1),
         direction=torch.stack([zeros, zeros, torch.ones_like(height)], dim=-1),
         wavelength=torch.full_like(height, 0.55),
+        flux=torch.ones_like(height),
         opl=zeros,
         valid=torch.ones_like(height, dtype=torch.bool),
     )
