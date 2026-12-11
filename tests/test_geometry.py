@@ -91,3 +91,25 @@ def test_distance_is_differentiable_at_curvature_zero():
     )
 
     assert torch.allclose(gradient, h**2 / 2, rtol=0, atol=1e-14)
+
+
+@pytest.mark.parametrize("curvature", [0.0, 0.1, -0.1])
+def test_reversed_rays_meet_the_surface_at_the_same_point(curvature):
+    position = torch.tensor(
+        [[0.0, 0.0, -20.0], [2.0, 1.0, -20.0], [-5.0, 0.0, -20.0]], dtype=torch.float64
+    )
+    direction = directions([0.0, 5.0, 12.0])
+
+    def both_distances(c):
+        sphere = Sphere(z_vertex=1.0, curvature=c)
+        forward, _ = sphere.intersect(position, direction)
+        # the same lines from their other end, 50 mm away, towards -z
+        backward, _ = sphere.intersect(position + 50.0 * direction, -direction)
+        return forward + backward
+
+    c = torch.tensor(curvature, dtype=torch.float64)
+    gradient = torch.autograd.functional.jacobian(both_distances, c)
+
+    # both rays stop at the same point, so the distances add up to 50 mm
+    assert both_distances(c).tolist() == pytest.approx([50.0] * 3, abs=1e-13)
+    assert gradient.tolist() == pytest.approx([0.0] * 3, abs=1e-13)
