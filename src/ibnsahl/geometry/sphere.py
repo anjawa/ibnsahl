@@ -31,7 +31,7 @@ class Sphere:
         position : torch.Tensor
             Start points of the rays in mm, shape (N, 3).
         direction : torch.Tensor
-            Unit direction vectors with positive z-component, shape (N, 3).
+            Unit direction vectors with non-zero z-component, shape (N, 3).
 
         Returns
         -------
@@ -46,7 +46,7 @@ class Sphere:
         dx, dy, dz = direction[:, 0], direction[:, 1], direction[:, 2]
 
         # for numerics, move to the vertex plane
-        # TODO: handle dz <= 0
+        # TODO: handle dz = 0
         t0 = (self.z_vertex - z0) / dz
         x = x0 + t0 * dx
         y = y0 + t0 * dy
@@ -57,11 +57,9 @@ class Sphere:
         discriminant = g**2 - c * f
         hit = discriminant > 0
         # Mask before sqrt because of NaN gradients
-        # sqrt(g**2 + 1) > abs(g) keeps g + root positive for missed rays
-        # TODO: better masking than g**2 + 1
-        root = torch.sqrt(torch.where(hit, discriminant, g**2 + 1))
-        # for numerics (c = 0), delta = (g - root) / c is rewritten
-        delta = f / (g + root)
+        root = torch.sqrt(torch.where(hit, discriminant, 1.0))
+        # for numerics (c = 0), delta = (g -+ root) / c is rewritten
+        delta = f / (g + torch.copysign(root, g))
         return t0 + delta, hit
 
     def normal(self, position: torch.Tensor) -> torch.Tensor:

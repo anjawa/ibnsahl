@@ -11,9 +11,9 @@ def xz(x: torch.Tensor, z: torch.Tensor) -> torch.Tensor:
     return torch.stack([x, torch.zeros_like(x), z], dim=-1)
 
 
-def directions(degrees: torch.Tensor) -> torch.Tensor:
+def directions(degrees: list[float]) -> torch.Tensor:
     """Unit vectors in the xz-plane at the given angles to the +z axis."""
-    theta = torch.deg2rad(degrees)
+    theta = torch.deg2rad(torch.tensor(degrees, dtype=torch.float64))
     return xz(torch.sin(theta), torch.cos(theta))
 
 
@@ -22,7 +22,7 @@ def test_curvature_zero_is_a_plane():
     position = torch.tensor(
         [[0.0, 0.0, 0.0], [1.0, 2.0, -3.0], [-2.0, 1.0, 4.0]], dtype=torch.float64
     )
-    direction = directions(torch.tensor([0.0, 20.0, 40.0], dtype=torch.float64))
+    direction = directions([0.0, 20.0, 40.0])
 
     distance, hit = plane.intersect(position, direction)
     points = position + distance.unsqueeze(-1) * direction
@@ -44,7 +44,7 @@ def test_rays_parallel_to_the_axis_meet_the_sphere_at_the_sag(curvature):
     sag = radius - math.copysign(1.0, radius) * torch.sqrt(radius**2 - h**2)
 
     distance, _ = Sphere(z_vertex=0.0, curvature=curvature).intersect(
-        xz(h, torch.full_like(h, -20.0)), directions(torch.zeros_like(h))
+        xz(h, torch.full_like(h, -20.0)), directions([0.0] * 4)
     )
 
     assert torch.allclose(distance, 20.0 + sag, rtol=0, atol=1e-13)
@@ -54,7 +54,7 @@ def test_rays_parallel_to_the_axis_meet_the_sphere_at_the_sag(curvature):
 def test_rays_through_the_centre_of_curvature_meet_the_sphere_normally(curvature):
     radius = 1.0 / curvature
     centre = torch.tensor([0.0, 0.0, radius], dtype=torch.float64)
-    direction = directions(torch.tensor([0.0, 15.0, 30.0], dtype=torch.float64))
+    direction = directions([0.0, 15.0, 30.0])
     position = centre - 30.0 * direction
     sphere = Sphere(z_vertex=0.0, curvature=curvature)
 
@@ -93,7 +93,7 @@ def test_distance_is_differentiable_at_curvature_zero():
     # d(sag)/dc = h**2 / 2 at c = 0
     h = torch.tensor([0.0, 1.0, 2.0], dtype=torch.float64)
     position = xz(h, torch.full_like(h, -1.0))
-    direction = directions(torch.zeros_like(h))
+    direction = directions([0.0] * 3)
 
     def distance(curvature):
         sphere = Sphere(z_vertex=0.0, curvature=curvature)
