@@ -28,13 +28,8 @@ def test_curvature_zero_is_a_plane():
     points = position + distance.unsqueeze(-1) * direction
 
     assert hit.all()
-    assert torch.allclose(
-        points[:, 2], torch.full((3,), 5.0, dtype=torch.float64), rtol=0, atol=1e-14
-    )
-    assert torch.equal(
-        plane.normal(points),
-        torch.tensor([0.0, 0.0, -1.0], dtype=torch.float64).expand(3, 3),
-    )
+    assert points[:, 2].tolist() == pytest.approx([5.0] * 3, abs=1e-14)
+    assert plane.normal(points).tolist() == [[0.0, 0.0, -1.0]] * 3
 
 
 @pytest.mark.parametrize("curvature", [0.1, -0.1])
@@ -63,25 +58,17 @@ def test_rays_through_the_centre_of_curvature_meet_the_sphere_normally(curvature
 
     assert hit.all()
     # the half around the vertex lies at centre - R * direction for both signs
-    assert torch.allclose(
-        distance,
-        torch.full((3,), 30.0 - radius, dtype=torch.float64),
-        rtol=0,
-        atol=1e-13,
-    )
+    assert distance.tolist() == pytest.approx([30.0 - radius] * 3, abs=1e-13)
     assert torch.allclose(normal, -direction, rtol=0, atol=1e-13)
 
 
 def test_missed_ray_is_marked_and_the_gradient_stays_finite():
     # R = 10, so the ray at height 20 passes the sphere
     curvature = torch.tensor(0.1, dtype=torch.float64, requires_grad=True)
-    position = xz(
-        torch.tensor([5.0, 20.0], dtype=torch.float64),
-        torch.full((2,), -1.0, dtype=torch.float64),
-    )
+    h = torch.tensor([5.0, 20.0], dtype=torch.float64)
 
     distance, hit = Sphere(z_vertex=0.0, curvature=curvature).intersect(
-        position, directions(torch.zeros(2, dtype=torch.float64))
+        xz(h, torch.full_like(h, -1.0)), directions([0.0] * 2)
     )
     torch.where(hit, distance, 0.0).sum().backward()
 
