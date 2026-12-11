@@ -113,3 +113,22 @@ def test_reversed_rays_meet_the_surface_at_the_same_point(curvature):
     # both rays stop at the same point, so the distances add up to 50 mm
     assert both_distances(c).tolist() == pytest.approx([50.0] * 3, abs=1e-13)
     assert gradient.tolist() == pytest.approx([0.0] * 3, abs=1e-13)
+
+
+@pytest.mark.parametrize(
+    "curvature, expected", [(0.0, [0.0, 0.0]), (0.1, [30.0 - math.sqrt(75.0), 0.0])]
+)
+def test_rays_perpendicular_to_the_axis(curvature, expected):
+    # along +x at z = 5 and z = -1: both miss the plane, the first one enters
+    # the sphere (R = 10) at x = -sqrt(75)
+    c = torch.tensor(curvature, dtype=torch.float64, requires_grad=True)
+    z = torch.tensor([5.0, -1.0], dtype=torch.float64)
+    position = xz(torch.full_like(z, -30.0), z)
+    direction = xz(torch.ones_like(z), torch.zeros_like(z))
+
+    distance, hit = Sphere(z_vertex=0.0, curvature=c).intersect(position, direction)
+    distance = torch.where(hit, distance, 0.0)
+    distance.sum().backward()
+
+    assert distance.tolist() == pytest.approx(expected, abs=1e-13)
+    assert torch.isfinite(c.grad)
