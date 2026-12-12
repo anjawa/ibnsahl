@@ -39,8 +39,8 @@ class Sphere:
         distance : torch.Tensor
             Distance from the start point to the surface in mm, shape (N,).
         hit : torch.Tensor
-            Bool, shape (N,). False for rays that miss the sphere; their
-            distance is meaningless.
+            Bool, shape (N,). False for rays that miss the sphere or meet it
+            beyond the centre of curvature.
         """
         dtype, device = position.dtype, position.device
         c = torch.as_tensor(self.curvature, dtype=dtype, device=device)
@@ -62,6 +62,8 @@ class Sphere:
         root = torch.sqrt(torch.where(hit, discriminant, 1.0))
         # for numerics (c = 0), delta = (dz -+ root) / c is rewritten
         delta = f / (dz + torch.copysign(root, dz))
+        # a hit beyond the centre of curvature is not on the surface
+        hit = hit & (c * (z + delta * dz) < 1)
         return t0 + delta, hit
 
     def normal(self, position: torch.Tensor) -> torch.Tensor:
