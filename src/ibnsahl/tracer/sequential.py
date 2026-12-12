@@ -54,7 +54,9 @@ def trace(
     nindex1 = medium(rays.wavelength)
     for surface in surfaces:
         distance, hit = surface.form.intersect(rays.position, rays.direction)
-        hit = hit & rays.valid
+        # a ray on the surface has a distance of rounding size
+        forwards = distance > -(torch.finfo(distance.dtype).eps ** 0.5)
+        hit = hit & forwards & rays.valid
         rays = rays.propagate(torch.where(hit, distance, 0.0), nindex1)
 
         x, y = rays.position[:, 0], rays.position[:, 1]
