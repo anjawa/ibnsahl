@@ -1,6 +1,7 @@
 # ibnsahl
 
 [![Tests](https://github.com/anjawa/ibnsahl/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/anjawa/ibnsahl/actions/workflows/tests.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
 Named after Ibn Sahl, who stated the law of refraction around 984 and used it to design lenses.
 
