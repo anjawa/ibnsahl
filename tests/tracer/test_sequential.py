@@ -91,3 +91,15 @@ def test_focus_moves_with_the_refractive_index():
 
     # plane side first: f = R / (n - 1), so df/dn = -R / (n - 1)**2
     assert nindex.grad.item() == pytest.approx(-RADIUS / (NINDEX - 1) ** 2, abs=1e-6)
+
+
+def test_ray_cannot_travel_backwards_to_a_surface():
+    # the plane lies 5 mm behind the start of the rays at z = -10
+    plane = Surface(Sphere(z_vertex=-15.0, curvature=0.0), AIR)
+    height = torch.tensor([0.0, 1.0], dtype=torch.float64)
+
+    rays = trace(parallel_rays(height), [plane])[-1]
+
+    assert not rays.valid.any()
+    assert rays.opl.tolist() == [0.0, 0.0]
+
