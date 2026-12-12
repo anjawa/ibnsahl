@@ -135,3 +135,16 @@ def test_rays_perpendicular_to_the_axis(curvature, expected):
 
     assert distance.tolist() == pytest.approx(expected, abs=1e-13)
     assert torch.isfinite(c.grad)
+
+
+@pytest.mark.parametrize("curvature", [0.1, -0.1])
+def test_gradient_of_the_distance_matches_finite_differences(curvature):
+    h = torch.tensor([0.0, 2.0, -5.0], dtype=torch.float64)
+    position = xz(h, torch.full_like(h, -20.0))
+    direction = directions([0.0, 5.0, 12.0])
+
+    def distance(c):
+        return Sphere(z_vertex=1.0, curvature=c).intersect(position, direction)[0]
+
+    c = torch.tensor(curvature, dtype=torch.float64, requires_grad=True)
+    assert torch.autograd.gradcheck(distance, c)
