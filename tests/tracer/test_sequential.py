@@ -103,3 +103,12 @@ def test_ray_cannot_travel_backwards_to_a_surface():
     assert not rays.valid.any()
     assert rays.opl.tolist() == [0.0, 0.0]
 
+
+def test_ray_on_a_curved_surface_stays_valid():
+    # the second surface lies on the first, so the distance is rounding noise
+    surface = Surface(Sphere(z_vertex=0.0, curvature=0.02), AIR)
+    height = torch.linspace(-9.0, 9.0, 19, dtype=torch.float64)
+
+    rays = trace(parallel_rays(height), [surface, surface])[-1]
+
+    assert rays.valid.all()
