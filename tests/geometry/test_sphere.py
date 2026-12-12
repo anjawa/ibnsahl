@@ -7,12 +7,15 @@ from ibnsahl.geometry import Sphere
 
 
 def xz(x: torch.Tensor, z: torch.Tensor) -> torch.Tensor:
-    """Vectors (x, 0, z), shape (N, 3)."""
-    return torch.stack([x, torch.zeros_like(x), z], dim=-1)
+    """Vectors (x, 0, z) turned about the z axis, shape (N, 3).
+
+    The turn to (0.6 x, 0.8 x, z) makes the tests check x and y.
+    """
+    return torch.stack([0.6 * x, 0.8 * x, z], dim=-1)
 
 
 def directions(degrees: list[float]) -> torch.Tensor:
-    """Unit vectors in the xz-plane at the given angles to the +z axis."""
+    """Unit vectors in that plane at the given angles to the +z axis."""
     theta = torch.deg2rad(torch.tensor(degrees, dtype=torch.float64))
     return xz(torch.sin(theta), torch.cos(theta))
 
@@ -119,8 +122,8 @@ def test_reversed_rays_meet_the_surface_at_the_same_point(curvature):
     "curvature, expected", [(0.0, [0.0, 0.0]), (0.1, [30.0 - math.sqrt(75.0), 0.0])]
 )
 def test_rays_perpendicular_to_the_axis(curvature, expected):
-    # along +x at z = 5 and z = -1: both miss the plane, the first one enters
-    # the sphere (R = 10) at x = -sqrt(75)
+    # perpendicular to the axis at z = 5 and z = -1: both miss the plane, the
+    # first one enters the sphere (R = 10) sqrt(75) mm before the axis
     c = torch.tensor(curvature, dtype=torch.float64, requires_grad=True)
     z = torch.tensor([5.0, -1.0], dtype=torch.float64)
     position = xz(torch.full_like(z, -30.0), z)
@@ -132,3 +135,16 @@ def test_rays_perpendicular_to_the_axis(curvature, expected):
 
     assert distance.tolist() == pytest.approx(expected, abs=1e-13)
     assert torch.isfinite(c.grad)
+
+
+@pytest.mark.parametrize("curvature", [0.1, -0.1])
+def test_gradient_of_the_distance_matches_finite_differences(curvature):
+    h = torch.tensor([0.0, 2.0, -5.0], dtype=torch.float64)
+    position = xz(h, torch.full_like(h, -20.0))
+    direction = directions([0.0, 5.0, 12.0])
+
+    def distance(c):
+        return Sphere(z_vertex=1.0, curvature=c).intersect(position, direction)[0]
+
+    c = torch.tensor(curvature, dtype=torch.float64, requires_grad=True)
+    assert torch.autograd.gradcheck(distance, c)
