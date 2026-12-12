@@ -20,14 +20,14 @@ class Surface:
         Form of the surface.
     material : Material
         Medium behind the surface.
-    semi_diameter : torch.Tensor
+    semi_diameter : torch.Tensor or float
         Radius of the clear aperture in mm, shape (). Rays outside become
         invalid.
     """
 
     form: Sphere
     material: Material
-    semi_diameter: torch.Tensor = math.inf
+    semi_diameter: torch.Tensor | float = math.inf
 
 
 def trace(
@@ -58,7 +58,10 @@ def trace(
         rays = rays.propagate(torch.where(hit, distance, 0.0), nindex1)
 
         x, y = rays.position[:, 0], rays.position[:, 1]
-        inside = x**2 + y**2 <= surface.semi_diameter**2
+        semi_diameter = torch.as_tensor(
+            surface.semi_diameter, dtype=x.dtype, device=x.device
+        )
+        inside = x**2 + y**2 <= semi_diameter**2
         nindex2 = surface.material(rays.wavelength)
         normal = surface.form.normal(rays.position)
         direction, transmitted = refract(rays.direction, normal, nindex1, nindex2)

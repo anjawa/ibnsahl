@@ -9,15 +9,15 @@ class Sphere:
 
     Parameters
     ----------
-    z_vertex : torch.Tensor
+    z_vertex : torch.Tensor or float
         Position of the vertex on the optical axis in mm, shape ().
-    curvature : torch.Tensor
+    curvature : torch.Tensor or float
         Curvature 1/R in 1/mm, shape (). Positive if the centre of curvature
         lies at +z from the vertex. Zero gives a plane.
     """
 
-    z_vertex: torch.Tensor
-    curvature: torch.Tensor
+    z_vertex: torch.Tensor | float
+    curvature: torch.Tensor | float
 
     def intersect(
         self, position: torch.Tensor, direction: torch.Tensor
@@ -42,8 +42,10 @@ class Sphere:
             Bool, shape (N,). False for rays that miss the sphere; their
             distance is meaningless.
         """
-        c = self.curvature
-        x0, y0, z0 = position[:, 0], position[:, 1], position[:, 2] - self.z_vertex
+        dtype, device = position.dtype, position.device
+        c = torch.as_tensor(self.curvature, dtype=dtype, device=device)
+        z_vertex = torch.as_tensor(self.z_vertex, dtype=dtype, device=device)
+        x0, y0, z0 = position[:, 0], position[:, 1], position[:, 2] - z_vertex
         dx, dy, dz = direction[:, 0], direction[:, 1], direction[:, 2]
 
         # for numerics, move to the point of the ray closest to the vertex
@@ -75,7 +77,9 @@ class Sphere:
         torch.Tensor
             Unit normals, shape (N, 3).
         """
-        c = self.curvature
+        dtype, device = position.dtype, position.device
+        c = torch.as_tensor(self.curvature, dtype=dtype, device=device)
+        z_vertex = torch.as_tensor(self.z_vertex, dtype=dtype, device=device)
         x, y, z = position[:, 0], position[:, 1], position[:, 2]
         # for numerics (c = 0), (position - centre) / R rewritten
-        return torch.stack([c * x, c * y, c * (z - self.z_vertex) - 1], dim=-1)
+        return torch.stack([c * x, c * y, c * (z - z_vertex) - 1], dim=-1)

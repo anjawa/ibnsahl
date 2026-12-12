@@ -16,3 +16,14 @@ def test_index_follows_shape_and_dtype_of_wavelength(dtype):
     nindex = Constant(1.5)(wavelength)
     assert nindex.shape == wavelength.shape
     assert nindex.dtype == dtype
+
+
+def test_index_as_a_tensor_keeps_the_gradient():
+    nindex = torch.tensor(1.5, dtype=torch.float64, requires_grad=True)
+    wavelength = torch.tensor([0.45, 0.55, 0.65], dtype=torch.float32)
+
+    index = Constant(nindex)(wavelength)
+    index.sum().backward()
+
+    assert index.dtype == torch.float32
+    assert nindex.grad.item() == 3.0
