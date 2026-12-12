@@ -26,12 +26,12 @@ def rays_at(
     )
 
 
-def lens_spot(front, back, image):
+def lens_spot(front, back, image, nindex=1.5, thickness=5.0):
     """Mean square spot radius of a collimated beam behind a lens."""
     beam = collimated_beam(radius=5.0, rays_per_radius=4, wavelength=0.55)
     surfaces = [
-        Surface(Sphere(z_vertex=0.0, curvature=front), Constant(1.5)),
-        Surface(Sphere(z_vertex=5.0, curvature=back), AIR),
+        Surface(Sphere(z_vertex=0.0, curvature=front), Constant(nindex)),
+        Surface(Sphere(z_vertex=thickness, curvature=back), AIR),
         Surface(Sphere(z_vertex=image, curvature=0.0), AIR),
     ]
     return mean_square_spot_radius(trace(beam, surfaces)[-1])
@@ -71,10 +71,11 @@ def test_no_valid_ray_gives_nan():
 
 
 def test_gradient_of_the_mean_square_matches_finite_differences():
-    # biconvex lens with the image plane near its focus
+    # biconvex lens with the image plane near its focus, then its refractive
+    # index and thickness
     parameters = tuple(
         torch.tensor(value, dtype=torch.float64, requires_grad=True)
-        for value in (0.02, -0.01, 70.0)
+        for value in (0.02, -0.01, 70.0, 1.5, 5.0)
     )
 
     assert torch.autograd.gradcheck(lens_spot, parameters)
