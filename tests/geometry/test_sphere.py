@@ -148,3 +148,15 @@ def test_gradient_of_the_distance_matches_finite_differences(curvature):
 
     c = torch.tensor(curvature, dtype=torch.float64, requires_grad=True)
     assert torch.autograd.gradcheck(distance, c)
+
+
+@pytest.mark.parametrize("curvature", [0.1, -0.1])
+def test_hit_beyond_the_centre_of_curvature_counts_as_missed(curvature):
+    # perpendicular to the axis, half a radius before and behind the centre
+    z = torch.tensor([0.5, 1.5], dtype=torch.float64) / curvature
+    position = xz(torch.full_like(z, -30.0), z)
+    direction = xz(torch.ones_like(z), torch.zeros_like(z))
+
+    _, hit = Sphere(z_vertex=0.0, curvature=curvature).intersect(position, direction)
+
+    assert hit.tolist() == [True, False]
