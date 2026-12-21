@@ -2,7 +2,11 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 import torch
 
-from ibnsahl.analysis import mean_square_spot_radius, rms_spot_radius
+from ibnsahl.analysis import (
+    mean_square_spot_radius,
+    rms_spot_radius,
+    transmitted_fraction,
+)
 from ibnsahl.geometry import Sphere
 from ibnsahl.materials import AIR, Constant
 from ibnsahl.sources import collimated_beam
@@ -32,10 +36,6 @@ def sag(curvature, h):
     return curvature * h**2 / (1 + torch.sqrt(1 - (curvature * h) ** 2))
 
 
-def spot_radius(shape_factor, image_distance):
-    return rms_spot_radius(trace(beam, singlet(shape_factor, image_distance))[-1])
-
-
 def optimise(*parameters):
     optimiser = torch.optim.LBFGS(parameters, line_search_fn="strong_wolfe")
 
@@ -51,11 +51,12 @@ def optimise(*parameters):
 
 
 def report(label):
-    rms = spot_radius(shape_factor, image_distance).item()
+    rays = trace(beam, singlet(shape_factor, image_distance))[-1]
     print(
         f"{label:<15} q = {shape_factor.item():6.3f}, "
         f"image distance {image_distance.item():6.2f} mm, "
-        f"RMS spot radius {1e3 * rms:5.1f} µm"
+        f"RMS spot radius {1e3 * rms_spot_radius(rays).item():5.1f} µm, "
+        f"transmitted {100 * transmitted_fraction(rays).item():5.1f} %"
     )
 
 
