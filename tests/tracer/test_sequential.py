@@ -13,6 +13,17 @@ RADIUS, THICKNESS, NINDEX = 50.0, 5.0, 1.5
 FOCAL_LENGTH = RADIUS / (NINDEX - 1)
 
 
+class Plane:
+    """Plane z = 0 with nothing but the two methods of a Form."""
+
+    def intersect(self, position, direction):
+        distance = -position[:, 2] / direction[:, 2]
+        return distance, torch.ones_like(distance, dtype=torch.bool)
+
+    def normal(self, position):
+        return torch.tensor([0.0, 0.0, -1.0], dtype=position.dtype).expand_as(position)
+
+
 def parallel_rays(height: torch.Tensor, z: float = -10.0) -> Rays:
     """Rays at the given x in the xz-plane, starting at z along +z."""
     zeros = torch.zeros_like(height)
@@ -160,3 +171,12 @@ def test_totally_reflected_ray_becomes_invalid():
     rays = trace(parallel_rays(height), ball)[-1]
 
     assert rays.valid.tolist() == [True, False]
+
+
+def test_trace_only_needs_intersect_and_normal_of_a_form():
+    height = torch.tensor([0.0, 1.0], dtype=torch.float64)
+
+    rays = trace(parallel_rays(height), [Surface(Plane(), AIR)])[-1]
+
+    # the rays arrive on the plane
+    assert rays.position[:, 2].tolist() == [0.0, 0.0]
