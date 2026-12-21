@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 import torch
 
@@ -11,11 +13,11 @@ RADIUS, THICKNESS, NINDEX = 50.0, 5.0, 1.5
 FOCAL_LENGTH = RADIUS / (NINDEX - 1)
 
 
-def parallel_rays(height: torch.Tensor) -> Rays:
-    """Rays at the given x in the xz-plane, starting at z = -10 along +z."""
+def parallel_rays(height: torch.Tensor, z: float = -10.0) -> Rays:
+    """Rays at the given x in the xz-plane, starting at z along +z."""
     zeros = torch.zeros_like(height)
     return Rays(
-        position=torch.stack([height, zeros, torch.full_like(height, -10.0)], dim=-1),
+        position=torch.stack([height, zeros, torch.full_like(height, z)], dim=-1),
         direction=torch.stack([zeros, zeros, torch.ones_like(height)], dim=-1),
         wavelength=torch.full_like(height, 0.55),
         flux=torch.ones_like(height),
@@ -30,6 +32,18 @@ def lens(front: float, back: float) -> list[Surface]:
         Surface(Sphere(z_vertex=0.0, curvature=front), Constant(NINDEX)),
         Surface(Sphere(z_vertex=THICKNESS, curvature=back), AIR),
     ]
+
+
+def random_rays(n: int) -> Rays:
+    """Skew rays from random points with |x|, |y| < 4 mm, close to +z."""
+    generator = torch.Generator().manual_seed(0)
+    position, tilt = torch.rand(2, n, 3, generator=generator, dtype=torch.float64) - 0.5
+    axis = torch.tensor([0.0, 0.0, 1.0], dtype=torch.float64)
+    return replace(
+        parallel_rays(torch.zeros(n, dtype=torch.float64)),
+        position=8.0 * position - 15.0 * axis,
+        direction=torch.nn.functional.normalize(axis + 0.2 * tilt, dim=-1),
+    )
 
 
 @pytest.mark.parametrize(
@@ -112,3 +126,37 @@ def test_ray_on_a_curved_surface_stays_valid():
     rays = trace(parallel_rays(height), [surface, surface])[-1]
 
     assert rays.valid.all()
+
+
+def test_stop_blocks_the_rays_outside_its_semi_diameter():
+    stop = Surface(Sphere(z_vertex=0.0, curvature=0.0), AIR, semi_diameter=3.0)
+
+    rays = trace(random_rays(20), [stop])[-1]
+    radius = torch.linalg.vector_norm(rays.position[:, :2], dim=-1)
+
+    assert rays.valid.tolist() == (radius <= 3.0).tolist()
+
+
+def test_ray_that_misses_the_sphere_becomes_invalid_and_keeps_its_direction():
+    # R = 10, so the ray at height 20 passes the sphere
+    sphere = Surface(Sphere(z_vertex=0.0, curvature=0.1), Constant(NINDEX))
+    height = torch.tensor([5.0, 20.0], dtype=torch.float64)
+
+    rays = trace(parallel_rays(height), [sphere])[-1]
+
+    assert rays.valid.tolist() == [True, False]
+    assert rays.direction[1].tolist() == [0.0, 0.0, 1.0]
+
+
+def test_totally_reflected_ray_becomes_invalid():
+    # half-ball lens with R = 10, plane side first. Rays above the height
+    # R / n = 6.67 meet the sphere beyond the critical angle
+    ball = [
+        Surface(Sphere(z_vertex=0.0, curvature=0.0), Constant(NINDEX)),
+        Surface(Sphere(z_vertex=10.0, curvature=-0.1), AIR),
+    ]
+    height = torch.tensor([6.0, 8.0], dtype=torch.float64)
+
+    rays = trace(parallel_rays(height), ball)[-1]
+
+    assert rays.valid.tolist() == [True, False]
