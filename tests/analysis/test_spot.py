@@ -4,26 +4,8 @@ import torch
 from ibnsahl.analysis import mean_square_spot_radius, rms_spot_radius
 from ibnsahl.geometry import Sphere
 from ibnsahl.materials import AIR, Constant
-from ibnsahl.rays import Rays
 from ibnsahl.sources import collimated_beam
 from ibnsahl.tracer import Surface, trace
-
-
-def rays_at(
-    xy: torch.Tensor, valid: list[bool], flux: list[float] | None = None
-) -> Rays:
-    """Rays at the given points of the plane z = 0, travelling along +z."""
-    zeros = torch.zeros_like(xy[:, 0])
-    if flux is None:
-        flux = [1.0] * len(valid)
-    return Rays(
-        position=torch.cat([xy, zeros.unsqueeze(-1)], dim=-1),
-        direction=torch.stack([zeros, zeros, torch.ones_like(zeros)], dim=-1),
-        wavelength=torch.full_like(zeros, 0.55),
-        flux=torch.tensor(flux, dtype=xy.dtype),
-        opl=zeros,
-        valid=torch.tensor(valid),
-    )
 
 
 def lens_spot(front, back, image, nindex=1.5, thickness=5.0):
@@ -37,37 +19,36 @@ def lens_spot(front, back, image, nindex=1.5, thickness=5.0):
     return mean_square_spot_radius(trace(beam, surfaces)[-1])
 
 
-def test_rays_on_a_circle_have_its_radius_as_rms_spot_radius():
+def test_rays_on_a_circle_have_its_radius_as_rms_spot_radius(rays_at):
     # four rays on a circle of radius 2 around (1, -2), the ray in its centre
     # is invalid
-    xy = torch.tensor(
-        [[1.0, -2.0], [3.0, -2.0], [-1.0, -2.0], [1.0, 0.0], [1.0, -4.0]],
-        dtype=torch.float64,
+    rays = rays_at(
+        x=[1.0, 3.0, -1.0, 1.0, 1.0],
+        y=[-2.0, -2.0, -2.0, 0.0, -4.0],
+        valid=[False, True, True, True, True],
     )
-    rays = rays_at(xy, [False, True, True, True, True])
 
     assert rms_spot_radius(rays).item() == pytest.approx(2.0, abs=1e-14)
     assert mean_square_spot_radius(rays).item() == pytest.approx(4.0, abs=1e-14)
 
 
-def test_spot_radius_is_weighted_with_the_flux():
+def test_spot_radius_is_weighted_with_the_flux(rays_at):
     # centroid at x = 1, the distant ray carries no flux
-    xy = torch.tensor([[0.0, 0.0], [4.0, 0.0], [50.0, 50.0]], dtype=torch.float64)
-    rays = rays_at(xy, [True, True, True], flux=[3.0, 1.0, 0.0])
+    rays = rays_at(x=[0.0, 4.0, 50.0], y=[0.0, 0.0, 50.0], flux=[3.0, 1.0, 0.0])
 
     assert mean_square_spot_radius(rays).item() == pytest.approx(3.0, abs=1e-14)
 
 
-def test_rms_spot_radius_carries_no_gradient():
-    xy = torch.tensor([[0.0, 0.0], [3.0, 4.0]], dtype=torch.float64, requires_grad=True)
+def test_rms_spot_radius_carries_no_gradient(rays_at):
+    x = torch.tensor([0.0, 3.0], dtype=torch.float64, requires_grad=True)
 
-    assert not rms_spot_radius(rays_at(xy, [True, True])).requires_grad
+    assert not rms_spot_radius(rays_at(x, y=[0.0, 4.0])).requires_grad
 
 
-def test_no_valid_ray_gives_nan():
-    xy = torch.tensor([[0.0, 0.0], [1.0, -2.0]], dtype=torch.float64)
+def test_no_valid_ray_gives_nan(rays_at):
+    rays = rays_at(x=[0.0, 1.0], y=[0.0, -2.0], valid=[False, False])
 
-    assert torch.isnan(rms_spot_radius(rays_at(xy, [False, False])))
+    assert torch.isnan(rms_spot_radius(rays))
 
 
 def test_gradient_of_the_mean_square_matches_finite_differences():
@@ -81,17 +62,16 @@ def test_gradient_of_the_mean_square_matches_finite_differences():
     assert torch.autograd.gradcheck(lens_spot, parameters)
 
 
-def test_gradient_of_the_mean_square_exists_at_zero_spot_size():
+def test_gradient_of_the_mean_square_exists_at_zero_spot_size(rays_at):
     # the two valid rays meet in one point, the third ray is invalid
-    xy = torch.tensor(
-        [[1.0, -2.0], [1.0, -2.0], [3.0, 4.0]], dtype=torch.float64, requires_grad=True
-    )
+    x = torch.tensor([1.0, 1.0, 3.0], dtype=torch.float64, requires_grad=True)
+    y = torch.tensor([-2.0, -2.0, 4.0], dtype=torch.float64, requires_grad=True)
 
-    def merit(points):
-        return mean_square_spot_radius(rays_at(points, [True, True, False]))
+    def merit(x, y):
+        return mean_square_spot_radius(rays_at(x, y, valid=[True, True, False]))
 
-    assert merit(xy).item() == 0.0
-    assert torch.autograd.gradcheck(merit, xy)
+    assert merit(x, y).item() == 0.0
+    assert torch.autograd.gradcheck(merit, (x, y))
 
 
 def test_vmap_over_image_distances_matches_a_loop():
