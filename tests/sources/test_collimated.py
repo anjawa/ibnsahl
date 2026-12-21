@@ -38,6 +38,12 @@ def test_collimated_beam_needs_at_least_two_rays_per_radius(rays_per_radius):
         collimated_beam(radius=2.0, rays_per_radius=rays_per_radius, wavelength=0.55)
 
 
+@pytest.mark.parametrize("rays_per_radius", [2.5, 3.0])
+def test_collimated_beam_needs_an_int_for_rays_per_radius(rays_per_radius):
+    with pytest.raises(TypeError, match="rays_per_radius must be an int"):
+        collimated_beam(radius=2.0, rays_per_radius=rays_per_radius, wavelength=0.55)
+
+
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
 @pytest.mark.parametrize("radius, rays_per_radius", [(0.1, 2), (0.1, 4), (3.3, 26)])
 def test_collimated_beam_grid_is_exact_and_symmetric(dtype, radius, rays_per_radius):
