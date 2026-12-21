@@ -61,7 +61,7 @@ class Sphere:
         # Mask before sqrt because of NaN gradients
         root = torch.sqrt(torch.where(hit, discriminant, 1.0))
         # for numerics (c = 0), delta = (dz -+ root) / c is rewritten
-        delta = f / (dz + torch.copysign(root, dz))
+        delta = f / (dz + torch.where(dz < 0, -root, root))
         # a hit beyond the centre of curvature is not on the surface
         hit = hit & (c * (z + delta * dz) < 1)
         return t0 + delta, hit
