@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import torch
 
-from ibnsahl.geometry import Sphere
+from ibnsahl.geometry import Form
 from ibnsahl.interactions import refract
 from ibnsahl.materials import AIR, Material
 from ibnsahl.rays import Rays
@@ -16,7 +16,7 @@ class Surface:
 
     Parameters
     ----------
-    form : Sphere
+    form : Form
         Form of the surface.
     material : Material
         Medium behind the surface.
@@ -25,7 +25,7 @@ class Surface:
         invalid.
     """
 
-    form: Sphere
+    form: Form
     material: Material
     semi_diameter: torch.Tensor | float = math.inf
 
