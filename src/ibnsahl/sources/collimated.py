@@ -42,6 +42,10 @@ def collimated_beam(
     Rays
         Rays travelling towards +z with optical path length 0.
     """
+    if not isinstance(rays_per_radius, int):
+        raise TypeError(
+            f"rays_per_radius must be an int, got {type(rays_per_radius).__name__}"
+        )
     if rays_per_radius < 2:
         raise ValueError(f"rays_per_radius must be at least 2, got {rays_per_radius}")
     steps = rays_per_radius - 1
