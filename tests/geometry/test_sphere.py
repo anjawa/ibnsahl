@@ -118,16 +118,18 @@ def test_reversed_rays_meet_the_surface_at_the_same_point(curvature):
     assert gradient.tolist() == pytest.approx([0.0] * 3, abs=1e-13)
 
 
+@pytest.mark.parametrize("dz", [0.0, -0.0])
 @pytest.mark.parametrize(
     "curvature, expected", [(0.0, [0.0, 0.0]), (0.1, [30.0 - math.sqrt(75.0), 0.0])]
 )
-def test_rays_perpendicular_to_the_axis(curvature, expected):
+def test_rays_perpendicular_to_the_axis(curvature, expected, dz):
     # perpendicular to the axis at z = 5 and z = -1: both miss the plane, the
     # first one enters the sphere (R = 10) sqrt(75) mm before the axis
     c = torch.tensor(curvature, dtype=torch.float64, requires_grad=True)
     z = torch.tensor([5.0, -1.0], dtype=torch.float64)
     position = xz(torch.full_like(z, -30.0), z)
-    direction = xz(torch.ones_like(z), torch.zeros_like(z))
+    # the sign of the zero must not matter
+    direction = xz(torch.ones_like(z), torch.full_like(z, dz))
 
     distance, hit = Sphere(z_vertex=0.0, curvature=c).intersect(position, direction)
     distance = torch.where(hit, distance, 0.0)
