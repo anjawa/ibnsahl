@@ -3,23 +3,9 @@ import dataclasses
 import pytest
 import torch
 
-from ibnsahl.rays import Rays
 
-
-def make_rays(n: int = 4) -> Rays:
-    """N rays that start in the plane z = 0 and travel along +z."""
-    return Rays(
-        position=torch.zeros(n, 3, dtype=torch.float64),
-        direction=torch.tensor([0.0, 0.0, 1.0], dtype=torch.float64).repeat(n, 1),
-        wavelength=torch.full((n,), 0.55, dtype=torch.float64),
-        flux=torch.ones(n, dtype=torch.float64),
-        opl=torch.zeros(n, dtype=torch.float64),
-        valid=torch.ones(n, dtype=torch.bool),
-    )
-
-
-def test_rays_are_frozen():
-    rays = make_rays()
+def test_rays_are_frozen(rays_at):
+    rays = rays_at(x=torch.zeros(4))
     with pytest.raises(dataclasses.FrozenInstanceError):
         rays.opl = rays.opl + 1.0
 
@@ -37,18 +23,18 @@ def test_rays_are_frozen():
         ("valid", torch.ones(4, dtype=torch.float64)),
     ],
 )
-def test_inconsistent_fields_are_rejected(field, value):
+def test_inconsistent_fields_are_rejected(field, value, rays_at):
     with pytest.raises(ValueError, match=field):
-        dataclasses.replace(make_rays(4), **{field: value})
+        dataclasses.replace(rays_at(x=torch.zeros(4)), **{field: value})
 
 
-def test_propagate_moves_along_the_direction_and_counts_the_optical_path():
+def test_propagate_moves_along_the_direction_and_counts_the_optical_path(rays_at):
     generator = torch.Generator().manual_seed(0)
     position, direction = torch.rand(2, 5, 3, generator=generator, dtype=torch.float64)
     opl, distance, nindex = torch.rand(3, 5, generator=generator, dtype=torch.float64)
     direction = torch.nn.functional.normalize(direction - 0.5, dim=-1)
     rays = dataclasses.replace(
-        make_rays(5), position=position, direction=direction, opl=opl
+        rays_at(x=torch.zeros(5)), position=position, direction=direction, opl=opl
     )
 
     moved = rays.propagate(distance, nindex)
