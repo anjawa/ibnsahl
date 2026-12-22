@@ -131,7 +131,7 @@ def test_ray_that_misses_the_sphere_becomes_invalid_and_keeps_its_direction(rays
     assert rays.direction[1].tolist() == [0.0, 0.0, 1.0]
 
 
-def test_totally_reflected_ray_becomes_invalid(rays_at):
+def test_totally_reflected_ray_becomes_invalid_and_stays_in_the_glass(rays_at):
     # half-ball lens with R = 10, plane side first. Rays above the height
     # R / n = 6.67 meet the sphere beyond the critical angle
     ball = [
@@ -143,6 +143,7 @@ def test_totally_reflected_ray_becomes_invalid(rays_at):
     rays = trace(rays_at(height, z=-10.0), ball)[-1]
 
     assert rays.valid.tolist() == [True, False]
+    assert rays.nindex.tolist() == [1.0, NINDEX]
 
 
 def test_trace_only_needs_intersect_and_normal_of_a_form(rays_at):

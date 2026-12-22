@@ -1,6 +1,7 @@
 import pytest
 import torch
 
+from ibnsahl.materials import Constant
 from ibnsahl.sources import collimated_beam
 
 ANGLE_X, ANGLE_Y = 0.3, -0.2
@@ -36,10 +37,10 @@ def test_collimated_beam_fills_the_aperture_and_travels_along_the_axis(dtype):
     assert {(radius, 0.0), (-radius, 0.0), (0.0, radius), (0.0, -radius)} <= points
     assert (z == -1.0).all()
     assert (rays.direction == torch.tensor([0.0, 0.0, 1.0], dtype=dtype)).all()
+    assert (rays.nindex == 1.0).all()
     assert (rays.opl == 0.0).all()
-    fields = (rays.position, rays.direction, rays.wavelength, rays.flux, rays.opl)
-    for tensor in fields:
-        assert tensor.dtype == dtype
+    for name in ("position", "direction", "wavelength", "nindex", "flux", "opl"):
+        assert getattr(rays, name).dtype == dtype
 
 
 def test_collimated_beam_shares_its_power_equally_among_the_rays():
@@ -49,6 +50,14 @@ def test_collimated_beam_shares_its_power_equally_among_the_rays():
 
     assert (rays.flux == rays.flux[0]).all()
     assert rays.flux.sum().item() == pytest.approx(0.5, abs=1e-14)
+
+
+def test_collimated_beam_starts_in_the_given_medium():
+    rays = collimated_beam(
+        radius=2.0, rays_per_radius=3, wavelength=0.55, z=0.0, medium=Constant(1.33)
+    )
+
+    assert (rays.nindex == 1.33).all()
 
 
 @pytest.mark.parametrize("rays_per_radius", [0, 1])
@@ -101,7 +110,7 @@ def test_tilted_beam_fills_the_pupil(tilted_beam):
     pupil = collimated_beam(radius=2.0, rays_per_radius=3, wavelength=0.55, z=Z_PUPIL)
 
     distance = (Z_PUPIL - tilted_beam.position[:, 2]) / tilted_beam.direction[:, 2]
-    rays = tilted_beam.propagate(distance, nindex=1.0)
+    rays = tilted_beam.propagate(distance)
 
     assert torch.allclose(rays.position, pupil.position, rtol=0, atol=1e-13)
 

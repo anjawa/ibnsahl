@@ -17,6 +17,8 @@ class Rays:
         Unit direction vectors, shape (N, 3).
     wavelength : torch.Tensor
         Vacuum wavelengths in µm, shape (N,).
+    nindex : torch.Tensor
+        Refractive index of the medium each ray is in, shape (N,).
     flux : torch.Tensor
         Radiant flux carried by each ray in W, shape (N,).
     opl : torch.Tensor
@@ -29,6 +31,7 @@ class Rays:
     position: torch.Tensor
     direction: torch.Tensor
     wavelength: torch.Tensor
+    nindex: torch.Tensor
     flux: torch.Tensor
     opl: torch.Tensor
     valid: torch.Tensor
@@ -43,22 +46,20 @@ class Rays:
             raise ValueError(
                 f"direction must have shape ({n}, 3), got {tuple(self.direction.shape)}"
             )
-        for name in ("wavelength", "flux", "opl", "valid"):
+        for name in ("wavelength", "nindex", "flux", "opl", "valid"):
             shape = getattr(self, name).shape
             if shape != (n,):
                 raise ValueError(f"{name} must have shape ({n},), got {tuple(shape)}")
         if self.valid.dtype != torch.bool:
             raise ValueError(f"valid must be bool, got {self.valid.dtype}")
 
-    def propagate(self, distance: torch.Tensor, nindex: torch.Tensor) -> "Rays":
+    def propagate(self, distance: torch.Tensor) -> "Rays":
         """Move the rays along their directions.
 
         Parameters
         ----------
         distance : torch.Tensor
             Geometric distance in mm, shape (N,). Rays with distance 0 stay.
-        nindex : torch.Tensor
-            Refractive index of the medium, shape (N,).
 
         Returns
         -------
@@ -69,16 +70,20 @@ class Rays:
         return replace(
             self,
             position=self.position + distance.unsqueeze(-1) * self.direction,
-            opl=self.opl + nindex * distance,
+            opl=self.opl + self.nindex * distance,
         )
 
-    def redirect(self, direction: torch.Tensor, valid: torch.Tensor) -> "Rays":
-        """Give the rays new directions at their current positions.
+    def redirect(
+        self, direction: torch.Tensor, nindex: torch.Tensor, valid: torch.Tensor
+    ) -> "Rays":
+        """Give the rays new directions and media at their current positions.
 
         Parameters
         ----------
         direction : torch.Tensor
             New unit direction vectors, shape (N, 3).
+        nindex : torch.Tensor
+            New refractive indices, shape (N,).
         valid : torch.Tensor
             New validity flags, bool, shape (N,).
 
@@ -87,4 +92,4 @@ class Rays:
         Rays
             New bundle with the same positions and optical path lengths.
         """
-        return replace(self, direction=direction, valid=valid)
+        return replace(self, direction=direction, nindex=nindex, valid=valid)
