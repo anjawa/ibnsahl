@@ -9,7 +9,7 @@ def collimated_beam(
     radius: float,
     rays_per_radius: int,
     wavelength: float,
-    z: float = 0.0,
+    z: float,
     power: float = 1.0,
     angle_x: float = 0.0,
     angle_y: float = 0.0,
@@ -33,7 +33,8 @@ def collimated_beam(
     wavelength : float
         Vacuum wavelength in µm.
     z : float
-        Position on the optical axis in mm. No ray starts behind it.
+        Start of the middle ray in mm. The others start up to half a radius
+        before or behind it.
     power : float
         Radiant flux of the beam in W, uniformly distributed among the rays.
     angle_x, angle_y : float
@@ -74,7 +75,6 @@ def collimated_beam(
     y_start = y + travel[1] * (z - z_pupil)
     position = torch.stack([x_start, y_start, torch.full_like(x, z)], dim=-1)
     distance = x * direction[0] + y * direction[1]
-    distance = distance - distance.min()
     return Rays(
         position=position - distance.unsqueeze(-1) * direction,
         direction=direction.repeat(x.numel(), 1),

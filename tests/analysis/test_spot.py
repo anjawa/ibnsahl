@@ -10,7 +10,7 @@ from ibnsahl.tracer import Surface, trace
 
 def lens_spot(front, back, image, nindex=1.5, thickness=5.0):
     """Mean square spot radius of a collimated beam behind a lens."""
-    beam = collimated_beam(radius=5.0, rays_per_radius=4, wavelength=0.55)
+    beam = collimated_beam(radius=5.0, rays_per_radius=4, wavelength=0.55, z=0.0)
     surfaces = [
         Surface(Sphere(z_vertex=0.0, curvature=front), Constant(nindex)),
         Surface(Sphere(z_vertex=thickness, curvature=back), AIR),

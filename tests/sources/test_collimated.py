@@ -43,7 +43,9 @@ def test_collimated_beam_fills_the_aperture_and_travels_along_the_axis(dtype):
 
 
 def test_collimated_beam_shares_its_power_equally_among_the_rays():
-    rays = collimated_beam(radius=2.0, rays_per_radius=3, wavelength=0.55, power=0.5)
+    rays = collimated_beam(
+        radius=2.0, rays_per_radius=3, wavelength=0.55, z=0.0, power=0.5
+    )
 
     assert (rays.flux == rays.flux[0]).all()
     assert rays.flux.sum().item() == pytest.approx(0.5, abs=1e-14)
@@ -52,20 +54,28 @@ def test_collimated_beam_shares_its_power_equally_among_the_rays():
 @pytest.mark.parametrize("rays_per_radius", [0, 1])
 def test_collimated_beam_needs_at_least_two_rays_per_radius(rays_per_radius):
     with pytest.raises(ValueError, match="rays_per_radius must be at least 2"):
-        collimated_beam(radius=2.0, rays_per_radius=rays_per_radius, wavelength=0.55)
+        collimated_beam(
+            radius=2.0, rays_per_radius=rays_per_radius, wavelength=0.55, z=0.0
+        )
 
 
 @pytest.mark.parametrize("rays_per_radius", [2.5, 3.0])
 def test_collimated_beam_needs_an_int_for_rays_per_radius(rays_per_radius):
     with pytest.raises(TypeError, match="rays_per_radius must be an int"):
-        collimated_beam(radius=2.0, rays_per_radius=rays_per_radius, wavelength=0.55)
+        collimated_beam(
+            radius=2.0, rays_per_radius=rays_per_radius, wavelength=0.55, z=0.0
+        )
 
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
 @pytest.mark.parametrize("radius, rays_per_radius", [(0.1, 2), (0.1, 4), (3.3, 26)])
 def test_collimated_beam_grid_is_exact_and_symmetric(dtype, radius, rays_per_radius):
     rays = collimated_beam(
-        radius=radius, rays_per_radius=rays_per_radius, wavelength=0.55, dtype=dtype
+        radius=radius,
+        rays_per_radius=rays_per_radius,
+        wavelength=0.55,
+        z=0.0,
+        dtype=dtype,
     )
     points = set(zip(rays.position[:, 0].tolist(), rays.position[:, 1].tolist()))
     rim = torch.tensor(radius, dtype=dtype).item()
@@ -101,3 +111,9 @@ def test_tilted_beam_starts_on_a_plane_wavefront(tilted_beam):
 
     assert torch.allclose(along_beam, along_beam[0], rtol=0, atol=1e-13)
     assert (tilted_beam.opl == 0.0).all()
+
+
+def test_middle_ray_of_a_tilted_beam_starts_at_z(tilted_beam):
+    middle = len(tilted_beam.position) // 2
+
+    assert tilted_beam.position[middle, 2].item() == Z_START
