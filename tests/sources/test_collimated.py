@@ -3,6 +3,22 @@ import torch
 
 from ibnsahl.sources import collimated_beam
 
+ANGLE_X, ANGLE_Y = 0.3, -0.2
+Z_START, Z_PUPIL = -20.0, 5.0
+
+
+@pytest.fixture
+def tilted_beam():
+    return collimated_beam(
+        radius=2.0,
+        rays_per_radius=3,
+        wavelength=0.55,
+        z=Z_START,
+        angle_x=ANGLE_X,
+        angle_y=ANGLE_Y,
+        z_pupil=Z_PUPIL,
+    )
+
 
 @pytest.mark.parametrize("dtype", [torch.float32, torch.float64])
 def test_collimated_beam_fills_the_aperture_and_travels_along_the_axis(dtype):
@@ -20,6 +36,7 @@ def test_collimated_beam_fills_the_aperture_and_travels_along_the_axis(dtype):
     assert {(radius, 0.0), (-radius, 0.0), (0.0, radius), (0.0, -radius)} <= points
     assert (z == -1.0).all()
     assert (rays.direction == torch.tensor([0.0, 0.0, 1.0], dtype=dtype)).all()
+    assert (rays.opl == 0.0).all()
     fields = (rays.position, rays.direction, rays.wavelength, rays.flux, rays.opl)
     for tensor in fields:
         assert tensor.dtype == dtype
@@ -57,3 +74,30 @@ def test_collimated_beam_grid_is_exact_and_symmetric(dtype, radius, rays_per_rad
     assert (0.0, 0.0) in points
     assert {(rim, 0.0), (-rim, 0.0), (0.0, rim), (0.0, -rim)} <= points
     assert all((-x, y) in points and (x, -y) in points for x, y in points)
+
+
+def test_tilted_beam_travels_at_the_field_angles(tilted_beam):
+    dx, dy, dz = tilted_beam.direction.unbind(dim=-1)
+    angle_x = torch.atan2(dx, dz)
+    angle_y = torch.atan2(dy, dz)
+    length = torch.linalg.vector_norm(tilted_beam.direction, dim=-1)
+
+    assert angle_x.tolist() == pytest.approx([ANGLE_X] * len(angle_x), abs=1e-14)
+    assert angle_y.tolist() == pytest.approx([ANGLE_Y] * len(angle_y), abs=1e-14)
+    assert torch.allclose(length, torch.ones_like(length), rtol=0, atol=1e-14)
+
+
+def test_tilted_beam_fills_the_pupil(tilted_beam):
+    pupil = collimated_beam(radius=2.0, rays_per_radius=3, wavelength=0.55, z=Z_PUPIL)
+
+    distance = (Z_PUPIL - tilted_beam.position[:, 2]) / tilted_beam.direction[:, 2]
+    rays = tilted_beam.propagate(distance, nindex=1.0)
+
+    assert torch.allclose(rays.position, pupil.position, rtol=0, atol=1e-13)
+
+
+def test_tilted_beam_starts_on_a_plane_wavefront(tilted_beam):
+    along_beam = torch.linalg.vecdot(tilted_beam.position, tilted_beam.direction)
+
+    assert torch.allclose(along_beam, along_beam[0], rtol=0, atol=1e-13)
+    assert (tilted_beam.opl == 0.0).all()
