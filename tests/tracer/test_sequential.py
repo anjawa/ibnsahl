@@ -61,6 +61,15 @@ def test_optical_path_along_the_axis(rays_at):
     assert rays.opl.item() == pytest.approx(expected, abs=1e-12)
 
 
+def test_ray_that_starts_in_glass_passes_a_glass_surface_undeflected(rays_at):
+    sphere = Surface(Sphere(z_vertex=0.0, curvature=1 / RADIUS), Constant(NINDEX))
+    height = torch.tensor([10.0], dtype=torch.float64)
+
+    rays = trace(rays_at(height, z=-10.0, nindex=NINDEX), [sphere])[-1]
+
+    assert rays.direction[0, 0].item() == pytest.approx(0.0, abs=1e-14)
+
+
 def test_ray_outside_the_aperture_becomes_invalid_and_stops(rays_at):
     stop = Surface(Sphere(z_vertex=0.0, curvature=0.0), AIR, semi_diameter=2.0)
     image = Surface(Sphere(z_vertex=10.0, curvature=0.0), AIR)
