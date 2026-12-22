@@ -31,8 +31,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 
-      - name: Install package and pytest
-        run: python -m pip install . pytest
+      - name: Install package, pytest and mpmath
+        run: python -m pip install . pytest mpmath
 
       - name: Run tests against the installed package
         run: python -m pytest
