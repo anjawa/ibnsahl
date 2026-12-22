@@ -10,6 +10,23 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Run ruff as set up in .pre-commit-config.yaml
+        run: |
+          python -m pip install pre-commit
+          pre-commit run ruff-check --all-files --show-diff-on-failure
+          pre-commit run ruff-format --all-files --show-diff-on-failure
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -36,3 +53,10 @@ jobs:
 
       - name: Run tests against the installed package
         run: python -m pytest
+
+      - name: Run the example
+        # one Python version is enough
+        if: matrix.python-version == '3.14'
+        run: |
+          python -m pip install matplotlib seaborn
+          python examples/singlet.py
