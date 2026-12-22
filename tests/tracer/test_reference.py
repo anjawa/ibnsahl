@@ -7,7 +7,7 @@ from ibnsahl.tracer import Surface, trace
 
 # biconvex lens with its first vertex at z = 0 and an image plane
 # curvatures front and back, refractive index, thickness and position of image
-PARAMETERS = [0.02, -0.01, 1.5, 5.0, 70.0]
+PARAMETERS = [0.02, -0.01, 1.52, 5.3, 70.1]
 
 
 def traced(rays):
