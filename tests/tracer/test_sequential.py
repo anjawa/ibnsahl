@@ -61,6 +61,15 @@ def test_optical_path_along_the_axis(rays_at):
     assert rays.opl.item() == pytest.approx(expected, abs=1e-12)
 
 
+def test_ray_that_starts_in_glass_passes_a_glass_surface_undeflected(rays_at):
+    sphere = Surface(Sphere(z_vertex=0.0, curvature=1 / RADIUS), Constant(NINDEX))
+    height = torch.tensor([10.0], dtype=torch.float64)
+
+    rays = trace(rays_at(height, z=-10.0, nindex=NINDEX), [sphere])[-1]
+
+    assert rays.direction[0, 0].item() == pytest.approx(0.0, abs=1e-14)
+
+
 def test_ray_outside_the_aperture_becomes_invalid_and_stops(rays_at):
     stop = Surface(Sphere(z_vertex=0.0, curvature=0.0), AIR, semi_diameter=2.0)
     image = Surface(Sphere(z_vertex=10.0, curvature=0.0), AIR)
@@ -131,7 +140,7 @@ def test_ray_that_misses_the_sphere_becomes_invalid_and_keeps_its_direction(rays
     assert rays.direction[1].tolist() == [0.0, 0.0, 1.0]
 
 
-def test_totally_reflected_ray_becomes_invalid(rays_at):
+def test_totally_reflected_ray_becomes_invalid_and_stays_in_the_glass(rays_at):
     # half-ball lens with R = 10, plane side first. Rays above the height
     # R / n = 6.67 meet the sphere beyond the critical angle
     ball = [
@@ -143,6 +152,7 @@ def test_totally_reflected_ray_becomes_invalid(rays_at):
     rays = trace(rays_at(height, z=-10.0), ball)[-1]
 
     assert rays.valid.tolist() == [True, False]
+    assert rays.nindex.tolist() == [1.0, NINDEX]
 
 
 def test_trace_only_needs_intersect_and_normal_of_a_form(rays_at):

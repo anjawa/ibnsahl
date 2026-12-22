@@ -17,6 +17,7 @@ def test_rays_are_frozen(rays_at):
         ("position", torch.zeros(4, dtype=torch.float64)),
         ("direction", torch.zeros(3, 3, dtype=torch.float64)),
         ("wavelength", torch.zeros(5, dtype=torch.float64)),
+        ("nindex", torch.ones(5, dtype=torch.float64)),
         ("flux", torch.ones(3, dtype=torch.float64)),
         ("opl", torch.zeros(4, 1, dtype=torch.float64)),
         ("valid", torch.ones(3, dtype=torch.bool)),
@@ -34,10 +35,14 @@ def test_propagate_moves_along_the_direction_and_counts_the_optical_path(rays_at
     opl, distance, nindex = torch.rand(3, 5, generator=generator, dtype=torch.float64)
     direction = torch.nn.functional.normalize(direction - 0.5, dim=-1)
     rays = dataclasses.replace(
-        rays_at(x=torch.zeros(5)), position=position, direction=direction, opl=opl
+        rays_at(x=torch.zeros(5)),
+        position=position,
+        direction=direction,
+        nindex=nindex,
+        opl=opl,
     )
 
-    moved = rays.propagate(distance, nindex)
+    moved = rays.propagate(distance)
     step = moved.position - position
     length = torch.linalg.vector_norm(step, dim=-1)
 

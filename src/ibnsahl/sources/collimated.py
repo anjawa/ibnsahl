@@ -2,6 +2,7 @@ from math import pi, tan
 
 import torch
 
+from ibnsahl.materials import AIR, Material
 from ibnsahl.rays import Rays
 
 
@@ -14,6 +15,7 @@ def collimated_beam(
     angle_x: float = 0.0,
     angle_y: float = 0.0,
     z_pupil: float = 0.0,
+    medium: Material = AIR,
     dtype: torch.dtype = torch.float64,
     device: torch.device | str | None = None,
 ) -> Rays:
@@ -41,6 +43,8 @@ def collimated_beam(
         Field angles in radians.
     z_pupil : float
         Position of the entrance pupil in mm.
+    medium : Material
+        Medium the rays start in.
     dtype : torch.dtype
         Floating point type of the tensors.
     device : torch.device or str, optional
@@ -75,10 +79,12 @@ def collimated_beam(
     y_start = y + travel[1] * (z - z_pupil)
     position = torch.stack([x_start, y_start, torch.full_like(x, z)], dim=-1)
     distance = x * direction[0] + y * direction[1]
+    wavelength = torch.full_like(x, wavelength)
     return Rays(
         position=position - distance.unsqueeze(-1) * direction,
         direction=direction.repeat(x.numel(), 1),
-        wavelength=torch.full_like(x, wavelength),
+        wavelength=wavelength,
+        nindex=medium(wavelength),
         flux=torch.full_like(x, power / x.numel()),
         opl=torch.zeros_like(x),
         valid=torch.ones_like(x, dtype=torch.bool),
